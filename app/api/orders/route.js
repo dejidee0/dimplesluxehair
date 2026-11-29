@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "../../../lib/supabase";
+import { getVariantPrice, parsePreorderMeta } from "../../../lib/productVariants";
 
 export const runtime = "nodejs";
 
@@ -39,12 +40,20 @@ export async function POST(request) {
     );
     const { data: products, error: productError } = await publicDatabase
       .from("products")
-      .select("id, name, slug, price, stock, is_active")
+      .select("id, name, slug, price, stock, is_active, lengths, meta_description")
       .in("id", productIds)
       .eq("is_active", true);
     if (productError) throw productError;
     if (!products || products.length !== productIds.length) {
-      return NextResponse.json({ error: "One or more products are no longer available" }, { status: 409 });
+      const foundIds = new Set((products || []).map((p) => p.id));
+      const unavailableIds = productIds.filter((id) => !foundIds.has(id));
+      return NextResponse.json(
+        {
+          error: "One or more products in your bag are no longer available. Please remove them and try again.",
+          unavailableIds,
+        },
+        { status: 409 }
+      );
     }
 
     const productMap = new Map(products.map((product) => [product.id, product]));
@@ -52,14 +61,26 @@ export async function POST(request) {
       const product = productMap.get(item.id);
       const quantity = Math.max(1, Math.min(20, Number.parseInt(item.quantity, 10) || 1));
       if (!product) throw new Error("Product validation failed");
-      if (Number(product.stock) > 0 && quantity > Number(product.stock)) {
+      const { isPreorder } = parsePreorderMeta(product);
+      if (!isPreorder && Number(product.stock) <= 0) {
+        throw new Error(`${product.name} is currently out of stock`);
+      }
+      if (!isPreorder && Number(product.stock) > 0 && quantity > Number(product.stock)) {
         throw new Error(`${product.name} does not have enough stock for that quantity`);
       }
-      return { product, quantity, selectedLength: clean(item.selectedLength, 40) || null, selectedColor: clean(item.selectedColor, 80) || null };
+      const selectedLength = clean(item.selectedLength, 40) || null;
+      const variant = getVariantPrice(product, selectedLength);
+      return {
+        product,
+        unitPrice: Number(variant.price),
+        quantity,
+        selectedLength,
+        selectedColor: clean(item.selectedColor, 80) || null,
+      };
     });
 
-    const subtotal = verifiedItems.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0);
-    const shippingCost = form.shippingMethod === "express" ? 9.99 : subtotal > 50 ? 0 : 4.99;
+    const subtotal = verifiedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const shippingCost = form.shippingMethod === "express" ? 9.99 : 6.99;
     const total = subtotal + shippingCost;
     const sameAsBilling = form.sameAsBilling !== false;
     const database = createServerSupabaseClient();
@@ -95,20 +116,20 @@ export async function POST(request) {
       shipping_postcode: clean(sameAsBilling ? form.billingPostcode : form.shippingPostcode, 30),
       shipping_country: clean(sameAsBilling ? form.billingCountry : form.shippingCountry, 2).toUpperCase() || "GB",
       shipping_method: form.shippingMethod === "express" ? "express" : "standard",
-      payment_method: ["card", "apple_pay", "paypal"].includes(form.paymentMethod) ? form.paymentMethod : "card",
+      payment_method: ["card", "apple_pay", "google_pay", "paypal"].includes(form.paymentMethod) ? form.paymentMethod : "card",
     };
 
     const { data: order, error: orderError } = await database.from("orders").insert(orderRecord).select("id, order_number").single();
     if (orderError) throw orderError;
 
-    const itemRecords = verifiedItems.map(({ product, quantity, selectedLength, selectedColor }) => ({
+    const itemRecords = verifiedItems.map(({ product, unitPrice, quantity, selectedLength, selectedColor }) => ({
       order_id: order.id,
       product_id: product.id,
       product_name: product.name,
       product_slug: product.slug,
       quantity,
-      unit_price: Number(product.price),
-      total_price: Number((Number(product.price) * quantity).toFixed(2)),
+      unit_price: unitPrice,
+      total_price: Number((unitPrice * quantity).toFixed(2)),
       selected_length: selectedLength,
       selected_color: selectedColor,
     }));

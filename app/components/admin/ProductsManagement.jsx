@@ -205,6 +205,7 @@ const ProductsManagement = ({
           onCreateCategory={onCreateCategory}
           onInputChange={productForm.handleInputChange}
           onArrayInputChange={productForm.handleArrayInputChange}
+          onLengthVariantsChange={productForm.handleLengthVariantsChange}
           onMediaChange={productForm.handleMediaChange}
           onRemoveMedia={productForm.handleRemoveMedia}
           onSetPrimaryMedia={productForm.handleSetPrimaryMedia}

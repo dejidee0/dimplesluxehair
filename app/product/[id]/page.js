@@ -11,6 +11,11 @@ import { supabase } from "../../../lib/supabase";
 import { useCartStore } from "../../../lib/store";
 import { formatPrice } from "../../../lib/currency";
 import { getProductImage } from "../../../lib/productImage";
+import {
+  getVariantPrice,
+  parseLengthVariants,
+  parsePreorderMeta,
+} from "../../../lib/productVariants";
 import toast from "react-hot-toast";
 
 export default function ProductDetailPage() {
@@ -45,8 +50,9 @@ export default function ProductDetailPage() {
 
       const images = (data.images || []).sort((first, second) => (first.sort_order || 0) - (second.sort_order || 0));
       const loaded = { ...data, images };
+      const parsedVariants = parseLengthVariants(loaded);
       setProduct(loaded);
-      setLength(data.lengths?.[0] || "");
+      setLength(parsedVariants[0]?.length || "");
       setColour(data.colors?.[0] || "");
       setLoading(false);
 
@@ -77,10 +83,25 @@ export default function ProductDetailPage() {
   const selectedMedia = media[mediaIndex] || media[0];
   const isVideo = selectedMedia?.is_video;
   const stock = product?.stock || 0;
+  const variants = useMemo(() => parseLengthVariants(product), [product]);
+  const activeVariant = useMemo(() => getVariantPrice(product, length), [product, length]);
+  const { isPreorder, preorderNote } = useMemo(() => parsePreorderMeta(product), [product]);
+  const canOrder = stock > 0 || isPreorder;
+  const hasVariantPrices = useMemo(() => {
+    const prices = new Set(variants.map((v) => v.price));
+    return prices.size > 1;
+  }, [variants]);
 
   const addToBag = () => {
-    if (!product || stock < 1) return;
-    const item = { ...product, selectedLength: length, selectedColor: colour };
+    if (!product || !canOrder) return;
+    const item = {
+      ...product,
+      price: activeVariant.price,
+      original_price: activeVariant.originalPrice,
+      selectedLength: length,
+      selectedColor: colour,
+      isPreorder,
+    };
     for (let index = 0; index < quantity; index += 1) addItem(item);
     toast.success(`${quantity} ${quantity === 1 ? "piece" : "pieces"} added to your bag`);
   };
@@ -204,42 +225,63 @@ export default function ProductDetailPage() {
               </p>
             )}
 
-            <div className="mt-6 flex items-baseline gap-3 border-b border-black/15 pb-6">
+            <div className="mt-6 flex flex-wrap items-baseline gap-3 border-b border-black/15 pb-6">
               <p className="text-3xl font-black uppercase tracking-tight text-black">
-                {formatPrice(product.price, currency, exchangeRate)}
+                {formatPrice(activeVariant.price, currency, exchangeRate)}
               </p>
-              {product.original_price > product.price && (
+              {activeVariant.originalPrice > activeVariant.price && (
                 <p className="text-base font-bold text-black/40 line-through">
-                  {formatPrice(product.original_price, currency, exchangeRate)}
+                  {formatPrice(activeVariant.originalPrice, currency, exchangeRate)}
                 </p>
               )}
+              {isPreorder && (
+                <span className="ml-auto rounded-full bg-[#ff1783] px-3 py-1 text-[0.6rem] font-black uppercase tracking-[0.14em] text-black">
+                  Pre-Order
+                </span>
+              )}
             </div>
+
+            {isPreorder && (
+              <div className="mt-4 border border-[#ff1783]/40 bg-[#ff1783]/10 px-4 py-3 text-xs font-bold text-black">
+                <span className="uppercase tracking-[0.12em] text-[#e90069]">Pre-Order Notice: </span>
+                {preorderNote}
+              </div>
+            )}
 
             <div className="space-y-6 py-6">
               <div className="flex items-center justify-between text-xs font-black uppercase tracking-[0.14em]">
                 <span className="text-black/60">Configure your order</span>
-                <span className={stock > 0 ? "text-[#ff1783]" : "text-black/40"}>
-                  {stock > 0 ? `In Stock (${stock} available)` : "Sold out"}
+                <span className={canOrder ? "text-[#ff1783]" : "text-black/40"}>
+                  {isPreorder
+                    ? "Available for Pre-Order"
+                    : stock > 0
+                    ? `In Stock (${stock} available)`
+                    : "Sold out"}
                 </span>
               </div>
 
-              {product.lengths?.length > 0 && (
+              {variants.length > 0 && (
                 <fieldset>
                   <legend className="text-xs font-black uppercase tracking-[0.14em]">
                     Length {length && <span className="text-[#ff1783]">/ {length}&quot;</span>}
                   </legend>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {product.lengths.map((opt) => (
+                    {variants.map((opt) => (
                       <button
-                        key={opt}
-                        onClick={() => setLength(opt)}
+                        key={opt.length}
+                        onClick={() => setLength(opt.length)}
                         className={`min-w-14 border px-4 py-2.5 text-xs font-black transition ${
-                          length === opt
+                          length === opt.length
                             ? "border-black bg-black text-white"
                             : "border-black/20 bg-white text-black hover:border-black"
                         }`}
                       >
-                        {opt}&quot;
+                        <span>{opt.length}&quot;</span>
+                        {hasVariantPrices && (
+                          <span className={`ml-1.5 text-[0.65rem] ${length === opt.length ? "text-[#ff5da6]" : "text-black/55"}`}>
+                            ({formatPrice(opt.price, currency, exchangeRate)})
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -281,7 +323,7 @@ export default function ProductDetailPage() {
                   </button>
                   <span className="grid min-w-12 place-items-center text-base font-black">{quantity}</span>
                   <button
-                    onClick={() => setQuantity((curr) => Math.min(stock || 1, curr + 1))}
+                    onClick={() => setQuantity((curr) => Math.min(isPreorder ? 20 : stock || 1, curr + 1))}
                     className="grid h-14 w-12 place-items-center hover:bg-black/5"
                     aria-label="Increase quantity"
                   >
@@ -291,10 +333,10 @@ export default function ProductDetailPage() {
 
                 <button
                   onClick={addToBag}
-                  disabled={!stock}
+                  disabled={!canOrder}
                   className="luxe-button-pink flex-1 py-4 text-xs font-black uppercase tracking-[0.14em] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ShoppingBag size={18} /> {stock ? "Add to bag" : "Sold out"}
+                  <ShoppingBag size={18} /> {isPreorder ? "Pre-order now" : stock ? "Add to bag" : "Sold out"}
                 </button>
               </div>
 

@@ -78,7 +78,7 @@ export default function Navbar() {
       <header className={`fixed inset-x-0 top-0 z-50 bg-white text-black transition-shadow ${scrolled ? "shadow-[0_12px_35px_rgba(0,0,0,.1)]" : ""}`}>
         <div className="flex h-8 min-w-0 items-center justify-between overflow-hidden bg-black px-3 text-[0.5rem] font-extrabold uppercase tracking-[0.09em] text-white sm:px-4 sm:text-[0.62rem] sm:tracking-[0.18em]">
           <div className="min-w-0 flex-1 truncate text-left sm:text-center">
-            <span className="mr-2 inline-block h-1.5 w-1.5 bg-[#ff1783]" />Free UK delivery £150+
+            <span className="mr-2 inline-block h-1.5 w-1.5 bg-[#ff1783]" />£6.99 UK standard delivery
             <span className="hidden sm:inline">&nbsp; / &nbsp;30-day returns &nbsp; / &nbsp;Worldwide tracked shipping</span>
           </div>
           <div className="ml-2 flex shrink-0 items-center gap-1.5 border-l border-white/20 pl-2 sm:pl-3">

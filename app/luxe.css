@@ -96,7 +96,8 @@
 }
 
 * { box-sizing: border-box; }
-body { background: var(--paper); color: var(--ink); }
+/* Keep the browser canvas aligned with the footer during mobile elastic overscroll. */
+body { background: var(--ink); color: var(--ink); }
 ::selection { background: var(--signal); color: #000; }
 .font-serif { font-family: var(--font-inter), Arial, sans-serif !important; }
 

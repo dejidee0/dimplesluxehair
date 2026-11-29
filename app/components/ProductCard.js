@@ -5,6 +5,11 @@ import { ArrowUpRight, Heart, Plus } from "lucide-react";
 import { useCartStore, useWishlistStore } from "../../lib/store";
 import { formatPrice } from "../../lib/currency";
 import { getProductImage } from "../../lib/productImage";
+import {
+  getProductPriceRange,
+  parseLengthVariants,
+  parsePreorderMeta,
+} from "../../lib/productVariants";
 import toast from "react-hot-toast";
 
 export default function ProductCard({ product }) {
@@ -13,11 +18,21 @@ export default function ProductCard({ product }) {
   const image = getProductImage(product);
   const saved = isWishlisted(product.id);
   const texture = Array.isArray(product.textures) ? product.textures[0] : product.textures;
+  const variants = parseLengthVariants(product);
+  const { minPrice, maxPrice, hasRange } = getProductPriceRange(product);
+  const { isPreorder } = parsePreorderMeta(product);
 
   const addToBag = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    addItem(product);
+    const firstVariant = variants[0];
+    addItem({
+      ...product,
+      price: firstVariant ? firstVariant.price : product.price,
+      selectedLength: firstVariant ? firstVariant.length : "",
+      selectedColor: Array.isArray(product.colors) ? product.colors[0] || "" : "",
+      isPreorder,
+    });
     toast.success(`${product.name} added to your bag`);
   };
 
@@ -39,7 +54,8 @@ export default function ProductCard({ product }) {
         <div className="relative aspect-[4/5] overflow-hidden bg-[#eeeeee]">
           <img src={image} alt={product.name} className="luxe-card-image h-full w-full object-cover" loading="lazy" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-          <div className="absolute left-3 top-3 flex gap-2">
+          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            {isPreorder && <span className="bg-[#ff1783] px-3 py-1.5 text-[0.56rem] font-black uppercase tracking-[0.15em] text-black">Pre-Order</span>}
             {product.is_new && <span className="bg-black px-3 py-1.5 text-[0.56rem] font-black uppercase tracking-[0.15em] text-white">New</span>}
             {product.is_sale && <span className="bg-[#ff1783] px-3 py-1.5 text-[0.56rem] font-black uppercase tracking-[0.15em] text-black">Sale</span>}
           </div>
@@ -55,10 +71,19 @@ export default function ProductCard({ product }) {
           </div>
           <h3 className="text-base font-extrabold uppercase leading-tight tracking-[-0.025em] text-black sm:text-lg">{product.name}</h3>
           <div className="mt-2 flex items-baseline gap-2">
-            <p className="text-sm font-bold text-black">{formatPrice(product.price, currency, exchangeRate)}</p>
-            {product.original_price > product.price && <p className="text-xs text-black/40 line-through">{formatPrice(product.original_price, currency, exchangeRate)}</p>}
+            <p className="text-sm font-bold text-black">
+              {hasRange
+                ? `${formatPrice(minPrice, currency, exchangeRate)} – ${formatPrice(maxPrice, currency, exchangeRate)}`
+                : formatPrice(minPrice || product.price, currency, exchangeRate)}
+            </p>
+            {!hasRange && product.original_price > product.price && <p className="text-xs text-black/40 line-through">{formatPrice(product.original_price, currency, exchangeRate)}</p>}
           </div>
-          {Array.isArray(product.lengths) && product.lengths.length > 0 && <p className="mt-2 text-[0.68rem] font-semibold text-black/50">{product.lengths.slice(0, 4).join(" / ")}{product.lengths.length > 4 ? " + more" : ""}</p>}
+          {variants.length > 0 && (
+            <p className="mt-2 text-[0.68rem] font-semibold text-black/50">
+              {variants.slice(0, 4).map((v) => v.length).join(" / ")}
+              {variants.length > 4 ? " + more" : ""}
+            </p>
+          )}
         </div>
       </Link>
     </article>

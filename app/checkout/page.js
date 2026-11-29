@@ -32,6 +32,7 @@ export default function CheckoutPage() {
     items,
     getTotal,
     clearCart,
+    removeItem,
     currency,
     exchangeRate,
     setCurrency,
@@ -42,6 +43,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [showOrderSummary, setShowOrderSummary] = useState(false);
   const [availablePaymentMethods, setAvailablePaymentMethods] = useState([]);
+  const [unavailableIds, setUnavailableIds] = useState([]);
   const [formData, setFormData] = useState({
     email: "",
     firstName: "",
@@ -77,7 +79,25 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (items.length === 0) {
       router.push("/cart");
+      return;
     }
+    let active = true;
+    async function verifyAvailability() {
+      const ids = [...new Set(items.map((item) => item.id).filter(Boolean))];
+      if (!ids.length) return;
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, is_active")
+        .in("id", ids)
+        .eq("is_active", true);
+      if (!active || error) return;
+      const activeSet = new Set((data || []).map((prod) => prod.id));
+      setUnavailableIds(ids.filter((id) => !activeSet.has(id)));
+    }
+    verifyAvailability();
+    return () => {
+      active = false;
+    };
   }, [items, router]);
 
   useEffect(() => {
@@ -98,7 +118,8 @@ export default function CheckoutPage() {
         description: "Visa, Mastercard and American Express",
         icon: CreditCard,
         currencies: ["GBP"],
-        color: "bg-slate-700",
+        color: "bg-slate-900",
+        logoType: "cards",
       },
       {
         id: "apple_pay",
@@ -107,6 +128,17 @@ export default function CheckoutPage() {
         icon: Smartphone,
         currencies: ["GBP"],
         color: "bg-black",
+        logoType: "apple_pay",
+        note: "When eligible",
+      },
+      {
+        id: "google_pay",
+        name: "Google Pay",
+        description: "Express checkout with Google Wallet",
+        icon: Smartphone,
+        currencies: ["GBP"],
+        color: "bg-white border border-gray-200",
+        logoType: "google_pay",
         note: "When eligible",
       },
       {
@@ -115,7 +147,8 @@ export default function CheckoutPage() {
         description: "Pay securely with your PayPal account",
         icon: WalletCards,
         currencies: ["GBP"],
-        color: "bg-[#4b5563]",
+        color: "bg-[#003087]",
+        logoType: "paypal",
         note: "When enabled",
       },
     ];
@@ -128,7 +161,7 @@ export default function CheckoutPage() {
 
   const subtotal = getTotal();
   const shippingCost =
-    formData.shippingMethod === "express" ? 9.99 : subtotal > 50 ? 0 : 4.99;
+    formData.shippingMethod === "express" ? 9.99 : 6.99;
   const total = subtotal + shippingCost;
 
   const handleInputChange = (field, value) => {
@@ -231,6 +264,8 @@ export default function CheckoutPage() {
           description: item.short_description || "",
           price: item.price,
           quantity: item.quantity,
+          selectedLength: item.selectedLength || null,
+          selectedColor: item.selectedColor || null,
           images: item.images || [],
         })),
         shipping: shippingCost,
@@ -370,6 +405,22 @@ export default function CheckoutPage() {
             Complete your order securely
           </p>
         </div>
+
+        {unavailableIds.length > 0 && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+            <div className="flex items-center gap-2 font-medium">
+              <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
+              <span>One or more items in your bag are no longer available. Remove them to continue checkout.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => unavailableIds.forEach((id) => removeItem(id))}
+              className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700"
+            >
+              Remove unavailable items
+            </button>
+          </div>
+        )}
 
         {/* Mobile Progress Steps */}
         <div className="mb-6 lg:hidden">
@@ -903,9 +954,7 @@ function ShippingStep({
                 <div className="text-sm text-gray-600">4-8 business days</div>
               </div>
               <div className="text-base font-semibold text-gray-900">
-                {subtotal > 50
-                  ? "Free"
-                  : formatPrice(4.99, currency, exchangeRate)}
+                {formatPrice(6.99, currency, exchangeRate)}
               </div>
             </div>
           </div>
@@ -922,6 +971,19 @@ function ShippingStep({
             }
             className="w-4 h-4 text-pink-600 border-gray-300 focus:ring-pink-500 mt-1 flex-shrink-0"
           />
+          <div className="ml-4 flex-1 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
+              <div className="mb-2 sm:mb-0">
+                <div className="text-base font-semibold text-gray-900">
+                  Express Delivery
+                </div>
+                <div className="text-sm text-gray-600">1-2 business days</div>
+              </div>
+              <div className="text-base font-semibold text-gray-900">
+                {formatPrice(9.99, currency, exchangeRate)}
+              </div>
+            </div>
+          </div>
         </label>
       </div>
 
@@ -931,6 +993,50 @@ function ShippingStep({
           All orders are fully tracked and insured for your peace of mind.
         </span>
       </div>
+    </div>
+  );
+}
+
+function PaymentMethodLogo({ method, IconComponent }) {
+  if (method.logoType === "cards") {
+    return (
+      <div className="ml-4 flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-900 px-1.5">
+        <svg viewBox="0 0 48 24" className="h-6 w-11" aria-label="Visa and Mastercard">
+          <circle cx="17" cy="12" r="7" fill="#EB001B" />
+          <circle cx="26" cy="12" r="7" fill="#F79E1B" fillOpacity="0.9" />
+          <text x="34" y="15" fill="#FFFFFF" fontSize="8" fontWeight="900" fontFamily="Arial, sans-serif">VISA</text>
+        </svg>
+      </div>
+    );
+  }
+  if (method.logoType === "apple_pay") {
+    return (
+      <div className="ml-4 flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-black px-2 text-white">
+        <span className="text-[11px] font-bold tracking-tight"> Pay</span>
+      </div>
+    );
+  }
+  if (method.logoType === "google_pay") {
+    return (
+      <div className="ml-4 flex h-12 w-14 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white px-2">
+        <span className="text-[11px] font-bold tracking-tight text-gray-800">
+          <span className="text-[#4285F4]">G</span> Pay
+        </span>
+      </div>
+    );
+  }
+  if (method.logoType === "paypal") {
+    return (
+      <div className="ml-4 flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-[#003087] px-1.5">
+        <span className="text-[10px] font-extrabold italic tracking-tight text-white">
+          Pay<span className="text-[#0079C1]">Pal</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className={`w-12 h-12 ${method.color} rounded-xl flex items-center justify-center ml-4 flex-shrink-0`}>
+      <IconComponent className="w-6 h-6 text-white" />
     </div>
   );
 }
@@ -973,11 +1079,7 @@ function PaymentStep({ formData, handleInputChange, availablePaymentMethods }) {
                 }
                 className="w-4 h-4 text-pink-600 border-gray-300 focus:ring-pink-500 mt-1 flex-shrink-0"
               />
-              <div
-                className={`w-12 h-12 ${method.color} rounded-xl flex items-center justify-center ml-4 flex-shrink-0`}
-              >
-                <IconComponent className="w-6 h-6 text-white" />
-              </div>
+              <PaymentMethodLogo method={method} IconComponent={IconComponent} />
               <div className="ml-4 flex-1 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                   <div>
@@ -1147,12 +1249,7 @@ function DesktopOrderSummary({
             )}
           </span>
         </div>
-        {subtotal < 50 && (
-          <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-            Spend {formatPrice(50 - subtotal, currency, exchangeRate)} more for
-            free shipping
-          </div>
-        )}
+
       </div>
 
       <div className="flex justify-between text-lg font-bold text-gray-900 border-t border-gray-200 pt-4">

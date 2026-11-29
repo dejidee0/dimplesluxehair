@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { getVariantPrice } from "../../../../../lib/productVariants";
 
 export const runtime = "nodejs";
 
@@ -48,44 +49,61 @@ export async function POST(request) {
     );
     const { data: products, error: productsError } = await database
       .from("products")
-      .select("id, name, short_description, price, is_active, images:product_images(image_url, is_primary, sort_order, is_video)")
+      .select("id, name, short_description, price, lengths, is_active, images:product_images(image_url, is_primary, sort_order, is_video)")
       .in("id", productIds)
       .eq("is_active", true);
 
     if (productsError) throw productsError;
     if (!products || products.length !== productIds.length) {
-      return NextResponse.json({ error: "One or more products are no longer available" }, { status: 409 });
+      const foundIds = new Set((products || []).map((p) => p.id));
+      const unavailableIds = productIds.filter((id) => !foundIds.has(id));
+      return NextResponse.json(
+        {
+          error: "One or more products in your bag are no longer available. Please remove them and try again.",
+          unavailableIds,
+        },
+        { status: 409 }
+      );
     }
 
     const productMap = new Map(products.map((product) => [product.id, product]));
     const verifiedItems = requestedItems.map((item) => {
       const product = productMap.get(item.id);
       if (!product) throw new Error("Product validation failed");
+      const variant = getVariantPrice(product, item.selectedLength);
       return {
         product,
+        unitPrice: Number(variant.price),
+        selectedLength: item.selectedLength || null,
+        selectedColor: item.selectedColor || null,
         quantity: Math.max(1, Math.min(20, Number.parseInt(item.quantity, 10) || 1)),
       };
     });
-    const subtotal = verifiedItems.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0);
-    const shipping = orderData.shippingMethod === "express" ? 9.99 : subtotal > 50 ? 0 : 4.99;
+    const subtotal = verifiedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const shipping = orderData.shippingMethod === "express" ? 9.99 : 6.99;
     const currency = "gbp";
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const baseUrl = checkoutBaseUrl(request);
 
     const session = await stripe.checkout.sessions.create({
-      line_items: verifiedItems.map(({ product, quantity }) => ({
-        price_data: {
-          currency,
-          product_data: {
-            name: product.name,
-            description: product.short_description || "Premium hair product from Dimplesluxe",
-            images: imageUrls(product.images),
-            metadata: { product_id: product.id },
+      line_items: verifiedItems.map(({ product, unitPrice, selectedLength, selectedColor, quantity }) => {
+        const variantSuffix = [selectedLength ? `${selectedLength}"` : "", selectedColor || ""]
+          .filter(Boolean)
+          .join(" / ");
+        return {
+          price_data: {
+            currency,
+            product_data: {
+              name: variantSuffix ? `${product.name} (${variantSuffix})` : product.name,
+              description: product.short_description || "Premium hair product from Dimplesluxe",
+              images: imageUrls(product.images),
+              metadata: { product_id: product.id },
+            },
+            unit_amount: Math.round(unitPrice * 100),
           },
-          unit_amount: Math.round(Number(product.price) * 100),
-        },
-        quantity,
-      })),
+          quantity,
+        };
+      }),
       ...(shipping > 0 && {
         shipping_options: [{
           shipping_rate_data: {

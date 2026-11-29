@@ -1,4 +1,10 @@
 import { useState, useCallback } from "react";
+import {
+  parseLengthVariants,
+  serializeLengthVariants,
+  parsePreorderMeta,
+  encodePreorderMeta,
+} from "../lib/productVariants";
 
 const MAX_TOTAL_SIZE = 40 * 1024 * 1024; // 40MB
 const MAX_INDIVIDUAL_SIZE = 10 * 1024 * 1024; // 10MB
@@ -21,6 +27,7 @@ export const useProductForm = (
     subcategory_id: "",
     stock: "",
     lengths: "",
+    lengthVariants: [],
     colors: "",
     textures: "",
     weight: "",
@@ -29,6 +36,8 @@ export const useProductForm = (
     is_new: false,
     is_sale: false,
     is_active: true,
+    is_preorder: false,
+    preorder_note: "Ships in 7–14 business days",
     meta_title: "",
     meta_description: "",
   });
@@ -59,6 +68,7 @@ export const useProductForm = (
       subcategory_id: "",
       stock: "",
       lengths: "",
+      lengthVariants: [],
       colors: "",
       textures: "",
       weight: "",
@@ -67,6 +77,8 @@ export const useProductForm = (
       is_new: false,
       is_sale: false,
       is_active: true,
+      is_preorder: false,
+      preorder_note: "Ships in 7–14 business days",
       meta_title: "",
       meta_description: "",
     });
@@ -90,7 +102,15 @@ export const useProductForm = (
       newErrors.name = "Product name is required";
     }
 
-    if (!formData.price || parseFloat(formData.price) <= 0) {
+    const variantPrices = (formData.lengthVariants || [])
+      .map((v) => parseFloat(v.price))
+      .filter((p) => Number.isFinite(p) && p > 0);
+    const effectivePrice =
+      variantPrices.length > 0
+        ? Math.min(...variantPrices)
+        : parseFloat(formData.price);
+
+    if (!effectivePrice || effectivePrice <= 0) {
       newErrors.price = "Valid price is required";
     }
 
@@ -426,6 +446,24 @@ export const useProductForm = (
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
 
+  const handleLengthVariantsChange = useCallback((nextVariants) => {
+    const validPrices = nextVariants
+      .map((v) => parseFloat(v.price))
+      .filter((p) => Number.isFinite(p) && p > 0);
+    const minPrice = validPrices.length > 0 ? Math.min(...validPrices) : null;
+
+    setFormData((prev) => ({
+      ...prev,
+      lengthVariants: nextVariants,
+      lengths: nextVariants
+        .map((v) => v.length)
+        .filter(Boolean)
+        .join(", "),
+      ...(minPrice !== null ? { price: minPrice.toString() } : {}),
+    }));
+    setErrors((prev) => ({ ...prev, price: "" }));
+  }, []);
+
   const handleSubmit = useCallback(
     async (e, selectedProduct, setProducts, closeModal) => {
       e.preventDefault();
@@ -440,18 +478,43 @@ export const useProductForm = (
       setIsSubmitting(true);
 
       try {
+        const {
+          lengthVariants,
+          is_preorder,
+          preorder_note,
+          ...dbFields
+        } = formData;
+
+        const hasVariants = Array.isArray(lengthVariants) && lengthVariants.some((v) => v.length?.trim());
+        const serializedLengths = hasVariants
+          ? serializeLengthVariants(lengthVariants)
+          : parseArrayField(formData.lengths);
+
+        const variantPrices = (lengthVariants || [])
+          .map((v) => parseFloat(v.price))
+          .filter((p) => Number.isFinite(p) && p > 0);
+        const resolvedPrice =
+          variantPrices.length > 0
+            ? Math.min(...variantPrices)
+            : parseFloat(formData.price);
+
         const productData = {
-          ...formData,
-          price: parseFloat(formData.price),
+          ...dbFields,
+          price: resolvedPrice,
           original_price: formData.original_price
             ? parseFloat(formData.original_price)
             : null,
-          stock: parseInt(formData.stock),
-          category_id: formData.category_id || null, // THIS LINE
+          stock: parseInt(formData.stock, 10) || 0,
+          category_id: formData.category_id || null,
           subcategory_id: formData.subcategory_id || null,
-          lengths: parseArrayField(formData.lengths),
+          lengths: serializedLengths,
           colors: parseArrayField(formData.colors),
           textures: parseArrayField(formData.textures),
+          meta_description: encodePreorderMeta(
+            is_preorder,
+            preorder_note,
+            formData.meta_description
+          ),
         };
 
         if (selectedProduct) {
@@ -734,6 +797,9 @@ export const useProductForm = (
 
   const populateForm = useCallback(
     async (product) => {
+      const parsedVariants = parseLengthVariants(product);
+      const preorderMeta = parsePreorderMeta(product);
+
       setFormData({
         name: product.name || "",
         slug: product.slug || "",
@@ -744,9 +810,12 @@ export const useProductForm = (
         category_id: product.category_id || "",
         subcategory_id: product.subcategory_id || "",
         stock: product.stock?.toString() || "",
-        lengths: Array.isArray(product.lengths)
-          ? product.lengths.join(", ")
-          : "",
+        lengths: parsedVariants.map((v) => v.length).join(", "),
+        lengthVariants: parsedVariants.map((v) => ({
+          length: v.length,
+          price: v.price ? String(v.price) : "",
+          originalPrice: v.originalPrice ? String(v.originalPrice) : "",
+        })),
         colors: Array.isArray(product.colors) ? product.colors.join(", ") : "",
         textures: Array.isArray(product.textures)
           ? product.textures.join(", ")
@@ -757,8 +826,10 @@ export const useProductForm = (
         is_new: product.is_new || false,
         is_sale: product.is_sale || false,
         is_active: product.is_active !== false,
+        is_preorder: preorderMeta.isPreorder,
+        preorder_note: preorderMeta.preorderNote || "Ships in 7–14 business days",
         meta_title: product.meta_title || "",
-        meta_description: product.meta_description || "",
+        meta_description: preorderMeta.cleanMetaDescription || "",
       });
 
       if (supabase && product.id) {
@@ -808,6 +879,7 @@ export const useProductForm = (
     uploadingVideos,
     handleInputChange,
     handleArrayInputChange,
+    handleLengthVariantsChange,
     handleMediaChange,
     handleRemoveMedia,
     handleSetPrimaryMedia,

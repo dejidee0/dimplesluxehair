@@ -75,7 +75,7 @@ const collections = [
 ];
 
 const ticker = [
-  "FREE UK DELIVERY £150+",
+  "£6.99 UK STANDARD DELIVERY",
   "30-DAY RETURNS",
   "100% VIRGIN HAIR",
   "WORLDWIDE SHIPPING",

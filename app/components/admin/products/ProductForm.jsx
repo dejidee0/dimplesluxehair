@@ -7,6 +7,8 @@ import {
   Globe,
   Save,
   AlertCircle,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import MultiMediaUpload from "./MultiMediaUpload";
 const ProductForm = ({
@@ -21,6 +23,7 @@ const ProductForm = ({
   onCreateCategory,
   onInputChange,
   onArrayInputChange,
+  onLengthVariantsChange,
   onMediaChange,
   onRemoveMedia,
   onSetPrimaryMedia,
@@ -417,20 +420,104 @@ const ProductForm = ({
           </h4>
 
           <div>
-            <label
-              htmlFor="lengths"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Available Lengths (comma-separated)
-            </label>
-            <input
-              id="lengths"
-              type="text"
-              value={formData.lengths}
-              onChange={(e) => onArrayInputChange("lengths", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent text-sm"
-              placeholder="e.g., 10cm, 20cm, 30cm"
-            />
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Length Variants &amp; Prices (£)
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const current = Array.isArray(formData.lengthVariants) ? formData.lengthVariants : [];
+                  onLengthVariantsChange?.([
+                    ...current,
+                    { length: "", price: formData.price || "", originalPrice: "" },
+                  ]);
+                }}
+                className="inline-flex items-center gap-1 rounded-md bg-pink-50 px-2.5 py-1 text-xs font-semibold text-pink-600 hover:bg-pink-100"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Length Price
+              </button>
+            </div>
+
+            {Array.isArray(formData.lengthVariants) && formData.lengthVariants.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[11px] font-semibold uppercase text-gray-500">
+                  <span>Length (e.g. 16&quot;)</span>
+                  <span>Price (£)</span>
+                  <span>Old Price (£)</span>
+                  <span />
+                </div>
+                {formData.lengthVariants.map((variant, idx) => (
+                  <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                    <input
+                      type="text"
+                      value={variant.length}
+                      onChange={(e) => {
+                        const next = formData.lengthVariants.map((v, i) =>
+                          i === idx ? { ...v, length: e.target.value } : v
+                        );
+                        onLengthVariantsChange?.(next);
+                      }}
+                      placeholder="16"
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-md text-sm focus:ring-2 focus:ring-pink-500"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={variant.price}
+                      onChange={(e) => {
+                        const next = formData.lengthVariants.map((v, i) =>
+                          i === idx ? { ...v, price: e.target.value } : v
+                        );
+                        onLengthVariantsChange?.(next);
+                      }}
+                      placeholder="85.00"
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-md text-sm focus:ring-2 focus:ring-pink-500"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={variant.originalPrice || ""}
+                      onChange={(e) => {
+                        const next = formData.lengthVariants.map((v, i) =>
+                          i === idx ? { ...v, originalPrice: e.target.value } : v
+                        );
+                        onLengthVariantsChange?.(next);
+                      }}
+                      placeholder="Optional"
+                      className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-md text-sm focus:ring-2 focus:ring-pink-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = formData.lengthVariants.filter((_, i) => i !== idx);
+                        onLengthVariantsChange?.(next);
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-red-600"
+                      aria-label="Remove length variant"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <p className="text-[11px] text-gray-500 pt-1">
+                  Base price automatically reflects the lowest length price so product cards show the starting price.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <input
+                  id="lengths"
+                  type="text"
+                  value={formData.lengths}
+                  onChange={(e) => onArrayInputChange("lengths", e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent text-sm"
+                  placeholder="e.g., 16, 18, 20 (or click + Add Length Price above for per-length pricing)"
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -565,13 +652,14 @@ const ProductForm = ({
               },
               { id: "is_new", label: "New arrival", name: "is_new" },
               { id: "is_sale", label: "On sale", name: "is_sale" },
+              { id: "is_preorder", label: "Pre-order item (allow orders before restock)", name: "is_preorder" },
             ].map((item) => (
               <div key={item.id} className="flex items-center gap-3">
                 <input
                   type="checkbox"
                   id={item.id}
                   name={item.name}
-                  checked={formData[item.name]}
+                  checked={!!formData[item.name]}
                   onChange={onInputChange}
                   className="w-4 h-4 text-pink-600 border-gray-200 rounded focus:ring-pink-500"
                   aria-label={item.label}
@@ -581,6 +669,25 @@ const ProductForm = ({
                 </label>
               </div>
             ))}
+            {formData.is_preorder && (
+              <div className="pt-2">
+                <label
+                  htmlFor="preorder_note"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
+                  Pre-order dispatch note
+                </label>
+                <input
+                  id="preorder_note"
+                  type="text"
+                  name="preorder_note"
+                  value={formData.preorder_note || ""}
+                  onChange={onInputChange}
+                  className="w-full px-3 py-2 border border-pink-200 bg-pink-50/40 rounded-lg focus:ring-2 focus:ring-pink-500 text-sm"
+                  placeholder="e.g., Ships in 7–14 business days"
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>

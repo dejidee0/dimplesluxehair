@@ -1,16 +1,42 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useCartStore } from "../../lib/store";
 import { formatPrice } from "../../lib/currency";
 import { getProductImage } from "../../lib/productImage";
+import { supabase } from "../../lib/supabase";
 
 export default function CartPage() {
   const { items, currency, exchangeRate, removeItem, updateQuantity, clearCart, getTotal } = useCartStore();
+  const [unavailableIds, setUnavailableIds] = useState([]);
   const subtotal = getTotal();
+
+  useEffect(() => {
+    let active = true;
+    async function checkAvailability() {
+      const ids = [...new Set(items.map((item) => item.id).filter(Boolean))];
+      if (!ids.length) {
+        setUnavailableIds([]);
+        return;
+      }
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, is_active")
+        .in("id", ids)
+        .eq("is_active", true);
+      if (!active || error) return;
+      const activeIds = new Set((data || []).map((p) => p.id));
+      setUnavailableIds(ids.filter((id) => !activeIds.has(id)));
+    }
+    checkAvailability();
+    return () => {
+      active = false;
+    };
+  }, [items]);
 
   return (
     <div className="min-h-screen bg-white text-black">
@@ -56,11 +82,29 @@ export default function CartPage() {
                 </button>
               </div>
 
+              {unavailableIds.length > 0 && (
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-red-300 bg-red-50 p-4 text-xs text-red-800">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <AlertCircle size={16} className="shrink-0 text-red-600" />
+                    <span>One or more older items in your bag are no longer available.</span>
+                  </div>
+                  <button
+                    onClick={() => unavailableIds.forEach((id) => removeItem(id))}
+                    className="bg-red-600 px-3 py-1.5 text-[0.65rem] font-black uppercase tracking-wider text-white hover:bg-red-700"
+                  >
+                    Remove unavailable
+                  </button>
+                </div>
+              )}
+
               <div className="border-t border-black/15">
-                {items.map((item) => (
+                {items.map((item) => {
+                  const itemKey = item.cartKey || `${item.id}::${item.selectedLength || ""}::${item.selectedColor || ""}`;
+                  const isUnavailable = unavailableIds.includes(item.id);
+                  return (
                   <article
-                    key={`${item.id}-${item.selectedLength || ""}-${item.selectedColor || ""}`}
-                    className="grid grid-cols-[94px_1fr] gap-4 border-b border-black/15 py-6 sm:grid-cols-[130px_1fr_auto] sm:gap-6"
+                    key={itemKey}
+                    className={`grid grid-cols-[94px_1fr] gap-4 border-b border-black/15 py-6 sm:grid-cols-[130px_1fr_auto] sm:gap-6 ${isUnavailable ? "opacity-60" : ""}`}
                   >
                     <Link
                       href={`/product/${item.id}`}
@@ -99,7 +143,7 @@ export default function CartPage() {
                       <div className="mt-4 flex items-center gap-3">
                         <div className="flex border border-black bg-white">
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            onClick={() => updateQuantity(item.cartKey || item.id, item.quantity - 1)}
                             className="grid h-9 w-9 place-items-center hover:bg-black/5"
                             aria-label={`Reduce ${item.name} quantity`}
                           >
@@ -109,7 +153,7 @@ export default function CartPage() {
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            onClick={() => updateQuantity(item.cartKey || item.id, item.quantity + 1)}
                             className="grid h-9 w-9 place-items-center hover:bg-black/5"
                             aria-label={`Increase ${item.name} quantity`}
                           >
@@ -118,7 +162,7 @@ export default function CartPage() {
                         </div>
 
                         <button
-                          onClick={() => removeItem(item.id)}
+                          onClick={() => removeItem(item.cartKey || item.id)}
                           className="inline-flex items-center gap-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-black/50 hover:text-[#ff1783]"
                         >
                           <Trash2 size={13} /> Remove
@@ -130,7 +174,8 @@ export default function CartPage() {
                       {formatPrice(item.price * item.quantity, currency, exchangeRate)}
                     </p>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -145,21 +190,21 @@ export default function CartPage() {
                   <span className="text-white">{formatPrice(subtotal, currency, exchangeRate)}</span>
                 </div>
                 <div className="flex justify-between text-white/70">
-                  <span>Delivery</span>
-                  <span className="text-white">Calculated at checkout</span>
+                  <span>Standard Delivery</span>
+                  <span className="text-white">{formatPrice(6.99, currency, exchangeRate)}</span>
                 </div>
               </div>
               <div className="mt-6 flex items-baseline justify-between">
                 <span className="text-sm font-black uppercase tracking-wider">Total</span>
                 <span className="text-3xl font-black text-[#ff1783]">
-                  {formatPrice(subtotal, currency, exchangeRate)}
+                  {formatPrice(subtotal + 6.99, currency, exchangeRate)}
                 </span>
               </div>
               <Link href="/checkout" className="luxe-button-pink mt-7 flex w-full justify-center">
                 Proceed to checkout <ArrowRight size={16} />
               </Link>
               <p className="mt-5 text-[0.65rem] leading-5 text-white/50">
-                Guaranteed secure checkout via Stripe & Paystack. Free UK delivery on orders over £150.
+                Guaranteed secure checkout via Stripe (Cards, Apple Pay, Google Pay &amp; PayPal). Standard UK delivery is £6.99.
               </p>
             </aside>
           </div>
