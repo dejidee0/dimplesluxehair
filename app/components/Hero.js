@@ -12,7 +12,7 @@ const slides = [
     mobilePosition: "78% center",
     kicker: "Premium human hair collection",
     title: <>Luxury hair,<br />redefined<span className="text-[#ff1783]">.</span></>,
-    copy: "Discover our premium collection of 100% virgin human hair bundles, extensions and luxury hair products. Quality guaranteed, beauty delivered.",
+    copy: "Discover our premium collection of 100% human hair bundles, extensions and luxury hair products. Quality guaranteed, beauty delivered.",
     primary: { label: "Shop collection", href: "/products" },
     secondary: { label: "Find your texture", href: "/find-your-luxe" },
     light: false,
@@ -108,7 +108,7 @@ export default function Hero() {
       <div className="luxe-shell relative flex h-full flex-col py-8 lg:py-10">
         <div className={`flex items-center gap-3 text-[0.6rem] font-black uppercase tracking-[0.24em] ${slide.light ? "text-black" : "text-white"}`}>
           <span className="h-2.5 w-2.5 bg-[#ff1783]" />
-          100% virgin human hair / UK — Worldwide
+          100% human hair / UK — Worldwide
         </div>
 
         <div className="relative z-10 flex min-h-0 flex-1 items-center pb-24 pt-4 sm:pb-20">

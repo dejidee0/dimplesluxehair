@@ -27,10 +27,10 @@ const collections = [
   {
     number: "01",
     title: "Body waves",
-    badge: "100% Virgin Hair",
+    badge: "100% Human Hair",
     note: "Soft movement, natural luster and versatile everyday volume.",
     href: "/products?category=body-waves",
-    image: "/images/category-body-wave-clean.png",
+    image: "/images/category-body-wave-branded.png",
   },
   {
     number: "02",
@@ -38,7 +38,7 @@ const collections = [
     badge: "Defined HD Curls",
     note: "Defined, bouncy spirals with maximum volume and full density.",
     href: "/products?category=curly-bundles",
-    image: "/images/category-curly-bundles-clean.png",
+    image: "/images/category-curly-bundles-branded.png",
   },
   {
     number: "03",
@@ -46,7 +46,7 @@ const collections = [
     badge: "Natural 4C Texture",
     note: "Loose 4C-inspired bulk texture for custom braiding and seamless blending.",
     href: "/products?category=afro-kinky-bulk",
-    image: "/images/category-afro-kinky-bulk-clean.png",
+    image: "/images/category-afro-kinky-bulk-branded.png",
   },
   {
     number: "04",
@@ -54,7 +54,7 @@ const collections = [
     badge: "Textured Twist Bundles",
     note: "Rich defined twists with lasting structure and wearable length.",
     href: "/products?category=afro-kinky-twist",
-    image: "/images/category-afro-kinky-twist-clean.png",
+    image: "/images/category-afro-kinky-twist-branded.png",
   },
   {
     number: "05",
@@ -62,7 +62,7 @@ const collections = [
     badge: "Bouncy Curled Ends",
     note: "Sleek braided length finished with soft, statement curled ends.",
     href: "/products?category=french-curls",
-    image: "/images/category-french-curls-clean.png",
+    image: "/images/category-french-curls-branded.png",
   },
   {
     number: "06",
@@ -70,14 +70,14 @@ const collections = [
     badge: "Tapered Braiding Fiber",
     note: "Smooth, tangle-free tapered braiding hair for lightweight installs.",
     href: "/products?category=prestreched-extensions",
-    image: "/images/category-prestretched-extensions-clean.png",
+    image: "/images/category-prestretched-extensions-branded.png",
   },
 ];
 
 const ticker = [
   "£6.99 UK STANDARD DELIVERY",
   "30-DAY RETURNS",
-  "100% VIRGIN HAIR",
+  "100% HUMAN HAIR",
   "WORLDWIDE SHIPPING",
   "PREMIUM QUALITY",
 ];
@@ -86,7 +86,7 @@ const proof = [
   {
     icon: ShieldCheck,
     number: "100%",
-    title: "Virgin hair",
+    title: "Human hair",
     copy: "Ethically-sourced premium human hair crafted to maintain natural cuticle alignment.",
   },
   {
@@ -240,7 +240,7 @@ export default function HomePage() {
             </div>
             <div className="lg:pb-2">
               <p className="max-w-md text-sm font-medium leading-6 text-black/60 sm:text-base">
-                Discover our signature textures shown on editorial mannequins. Click any family to filter our live catalogue or request custom lengths.
+                Discover our signature textures shown in real Dimplesluxe packaging. Click any family to filter our live catalogue or request custom lengths.
               </p>
               <Link href="/products" className="luxe-link mt-5">
                 View all live products <ArrowUpRight size={16} />
@@ -269,7 +269,7 @@ export default function HomePage() {
                 <div className="relative my-2 min-h-0 flex-1">
                   <Image
                     src={collection.image}
-                    alt={`${collection.title} hair texture on an editorial mannequin`}
+                    alt={`Dimplesluxe ${collection.title} human hair bundle`}
                     fill
                     sizes="(min-width: 1024px) 29vw, (min-width: 640px) 46vw, 92vw"
                     className="dl-category-image object-contain object-center"
