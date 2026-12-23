@@ -20,9 +20,10 @@ const ProductFilters = ({
   const countFor = (id) =>
     products.filter((p) => p.category_id === id || p.subcategory_id === id).length;
   const categoryOptions = [
-    { id: "all", name: `All Categories (${products.length})` },
+    { id: "all", name: `All Hair (${products.length})` },
+    // Only All Hair and Crochet Hair are offered as quick filters
     ...categories
-      .filter((cat) => cat.is_active !== false)
+      .filter((cat) => cat.is_active !== false && cat.slug === "crochet-hair")
       .map((cat) => ({ id: cat.id, name: `${cat.name} (${countFor(cat.id)})` })),
   ];
 

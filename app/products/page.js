@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ProductCard from "../components/ProductCard";
 import { supabase } from "../../lib/supabase";
 
-const textureOptions = ["All textures", "Body Wave", "Wavy", "Curly", "Straight"];
+// The shop filter bar only offers these categories next to "All hair".
+const FILTER_CATEGORY_SLUGS = ["crochet-hair"];
 
 export default function ProductsPage() {
   const params = useSearchParams();
@@ -39,9 +40,9 @@ export default function ProductsPage() {
       });
   }, []);
 
-  // Top level categories
-  const topLevelCategories = useMemo(
-    () => categories.filter((category) => !category.parent_id),
+  // Categories offered as filter tabs (besides "All hair")
+  const filterCategories = useMemo(
+    () => categories.filter((category) => FILTER_CATEGORY_SLUGS.includes(category.slug)),
     [categories]
   );
 
@@ -129,15 +130,6 @@ export default function ProductsPage() {
     router.push(query.toString() ? `/products?${query.toString()}` : "/products");
   };
 
-  const selectTexture = (opt) => {
-    const val = opt === "All textures" ? "" : opt;
-    setTexture(val);
-    const query = new URLSearchParams();
-    if (categorySlug) query.set("category", categorySlug);
-    if (val) query.set("texture", val);
-    router.push(query.toString() ? `/products?${query.toString()}` : "/products");
-  };
-
   const reset = () => {
     setCategorySlug("");
     setTexture("");
@@ -167,50 +159,30 @@ export default function ProductsPage() {
         {/* Filter Navigation Bar */}
         <section className="border-b border-black/10 bg-[#f7f7f7] py-4 sm:py-6">
           <div className="luxe-shell space-y-3 sm:space-y-4">
-            {/* Primary Category Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Product categories">
-              <button
-                onClick={() => selectCategory("")}
-                className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
-                  !activeCategory
-                    ? "bg-[#ff1783] text-black shadow-sm"
-                    : "border border-black/15 bg-white text-black hover:border-black"
-                }`}
-              >
-                All hair
-              </button>
-              {topLevelCategories.map((cat) => (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              {/* Primary Category Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Product categories">
                 <button
-                  key={cat.id}
-                  onClick={() => selectCategory(cat.slug)}
+                  onClick={() => selectCategory("")}
                   className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
-                    activeParentCategory?.slug === cat.slug
+                    !activeCategory
                       ? "bg-[#ff1783] text-black shadow-sm"
                       : "border border-black/15 bg-white text-black hover:border-black"
                   }`}
                 >
-                  {cat.name}
+                  All hair
                 </button>
-              ))}
-            </div>
-
-            {/* Refine by Texture & Sort */}
-            <div className="flex flex-col gap-3 border-t border-black/10 pt-3 sm:flex-row sm:items-center sm:justify-between sm:border-0 sm:pt-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-x-3 sm:gap-y-2" aria-label="Texture filters">
-                <span className="mr-1 inline-flex items-center gap-1.5 text-[0.58rem] font-black uppercase tracking-[0.12em] text-black/50">
-                  <SlidersHorizontal size={13} /> Texture:
-                </span>
-                {textureOptions.map((opt) => (
+                {filterCategories.map((cat) => (
                   <button
-                    key={opt}
-                    onClick={() => selectTexture(opt)}
-                    className={`min-h-9 rounded-full border px-3 py-1.5 text-[0.7rem] transition ${
-                      (opt === "All textures" && !texture) || texture === opt
-                        ? "border-black bg-black font-black text-white"
-                        : "border-black/10 bg-white font-semibold text-black/60 hover:border-black/30 hover:text-black"
+                    key={cat.id}
+                    onClick={() => selectCategory(cat.slug)}
+                    className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
+                      activeParentCategory?.slug === cat.slug
+                        ? "bg-[#ff1783] text-black shadow-sm"
+                        : "border border-black/15 bg-white text-black hover:border-black"
                     }`}
                   >
-                    {opt}
+                    {cat.name}
                   </button>
                 ))}
               </div>
