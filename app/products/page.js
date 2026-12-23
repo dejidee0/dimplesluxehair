@@ -9,14 +9,22 @@ import Footer from "../components/Footer";
 import ProductCard from "../components/ProductCard";
 import { supabase } from "../../lib/supabase";
 
-// The shop filter bar only offers these categories next to "All hair".
-const FILTER_CATEGORY_SLUGS = ["crochet-hair"];
+// The shop filter bar: "All hair" plus these tabs. Hard-coded so the tabs
+// always show, even if the category list is slow or fails to load.
+const FILTER_TABS = [{ slug: "crochet-hair", label: "Crochet hair" }];
+
+// Fallback names for the page heading when arriving from the menu
+const CATEGORY_LABELS = {
+  "body-waves": "Body Waves Bundles",
+  "curly-bundles": "Curly Bundles",
+  "straight-bundles": "Straight Bundles",
+  "crochet-hair": "Crochet Hair",
+};
 
 export default function ProductsPage() {
   const params = useSearchParams();
   const router = useRouter();
   const [categories, setCategories] = useState([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [categorySlug, setCategorySlug] = useState(params.get("category") || "");
@@ -28,42 +36,37 @@ export default function ProductsPage() {
     setTexture(params.get("texture") || "");
   }, [params]);
 
+  // Category list is only used for nicer headings and sub-category matching;
+  // filtering never waits for it. Retries once if the first request fails.
   useEffect(() => {
-    supabase
-      .from("categories")
-      .select("id, name, slug, parent_id, sort_order")
-      .eq("is_active", true)
-      .order("sort_order")
-      .then(({ data }) => {
-        setCategories(data || []);
-        setCategoriesLoaded(true);
-      });
+    let active = true;
+    const load = (attempt) =>
+      supabase
+        .from("categories")
+        .select("id, name, slug, parent_id, sort_order")
+        .eq("is_active", true)
+        .order("sort_order")
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error && attempt === 0) return load(1);
+          setCategories(data || []);
+        });
+    load(0);
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Categories offered as filter tabs (besides "All hair")
-  const filterCategories = useMemo(
-    () => categories.filter((category) => FILTER_CATEGORY_SLUGS.includes(category.slug)),
-    [categories]
-  );
-
-  // Active category object (only categories that are switched on in the admin)
   const activeCategory = useMemo(
     () => (categorySlug ? categories.find((c) => c.slug === categorySlug) || null : null),
     [categories, categorySlug]
   );
-
-  // Determine active parent category if a subcategory is selected
-  const activeParentCategory = useMemo(() => {
-    if (!activeCategory) return null;
-    if (!activeCategory.parent_id) return activeCategory;
-    return categories.find((c) => c.id === activeCategory.parent_id) || null;
-  }, [categories, activeCategory]);
+  const categoryLabel = categorySlug ? activeCategory?.name || CATEGORY_LABELS[categorySlug] || null : null;
 
   useEffect(() => {
     let active = true;
     async function loadProducts() {
       setLoading(true);
-      if (categorySlug && !categoriesLoaded) return; // wait until we know which categories exist
 
       // Fetch all active products with full details
       const { data, error } = await supabase
@@ -82,15 +85,17 @@ export default function ProductsPage() {
 
       let filtered = [...data];
 
-      // Strict category filtering: a product shows only under the category
-      // (or sub-category) it is saved in, so e.g. curly crochet never leaks into Curly Bundles.
+      // Strict category filtering: a product shows only under the category it is
+      // saved in (or a sub-category of it), so curly crochet never leaks into Curly Bundles.
       if (categorySlug) {
-        if (activeCategory) {
-          const childIds = categories.filter((c) => c.parent_id === activeCategory.id).map((c) => c.id);
-          const ids = new Set([activeCategory.id, ...childIds]);
-          filtered = filtered.filter((p) => ids.has(p.category_id) || ids.has(p.subcategory_id));
-        }
-        // An old link to a retired category falls back to showing all hair.
+        const subIds = new Set(
+          categories
+            .filter((c) => c.slug === categorySlug || (activeCategory && c.parent_id === activeCategory.id))
+            .map((c) => c.id)
+        );
+        filtered = filtered.filter(
+          (p) => p.category?.slug === categorySlug || subIds.has(p.category_id) || subIds.has(p.subcategory_id)
+        );
       }
 
       // Texture filter
@@ -120,7 +125,7 @@ export default function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [categorySlug, texture, sort, categoriesLoaded, activeCategory, categories]);
+  }, [categorySlug, texture, sort, activeCategory, categories]);
 
   const selectCategory = (slug) => {
     setCategorySlug(slug);
@@ -145,10 +150,10 @@ export default function ProductsPage() {
         <section className="border-b border-black bg-black py-12 text-white sm:py-16">
           <div className="luxe-shell">
             <p className="text-[0.62rem] font-black uppercase tracking-[0.22em] text-[#ff5da6]">
-              {activeCategory ? `The collection / ${activeCategory.name}` : "The live collection"}
+              {categoryLabel ? `The collection / ${categoryLabel}` : "The live collection"}
             </p>
             <h1 className="luxe-display mt-3 text-[clamp(2.8rem,6.5vw,6rem)] text-white">
-              {activeCategory ? activeCategory.name : "Shop all hair."}
+              {categoryLabel || "Shop all hair."}
             </h1>
             <p className="mt-4 max-w-xl text-sm font-medium leading-6 text-white/65 sm:text-base">
               Explore our live 100% human hair bundles and crochet hair. Sourced ethically for luxury movement and seamless installs.
@@ -165,24 +170,24 @@ export default function ProductsPage() {
                 <button
                   onClick={() => selectCategory("")}
                   className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
-                    !activeCategory
+                    !categorySlug
                       ? "bg-[#ff1783] text-black shadow-sm"
                       : "border border-black/15 bg-white text-black hover:border-black"
                   }`}
                 >
                   All hair
                 </button>
-                {filterCategories.map((cat) => (
+                {FILTER_TABS.map((tab) => (
                   <button
-                    key={cat.id}
-                    onClick={() => selectCategory(cat.slug)}
+                    key={tab.slug}
+                    onClick={() => selectCategory(tab.slug)}
                     className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
-                      activeParentCategory?.slug === cat.slug
+                      categorySlug === tab.slug
                         ? "bg-[#ff1783] text-black shadow-sm"
                         : "border border-black/15 bg-white text-black hover:border-black"
                     }`}
                   >
-                    {cat.name}
+                    {tab.label}
                   </button>
                 ))}
               </div>
