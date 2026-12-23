@@ -161,7 +161,7 @@ export default function CheckoutPage() {
 
   const subtotal = getTotal();
   const shippingCost =
-    formData.shippingMethod === "express" ? 9.99 : 6.99;
+    formData.shippingMethod === "express" ? 9.99 : 4.50;
   const total = subtotal + shippingCost;
 
   const handleInputChange = (field, value) => {
@@ -954,7 +954,7 @@ function ShippingStep({
                 <div className="text-sm text-gray-600">4-8 business days</div>
               </div>
               <div className="text-base font-semibold text-gray-900">
-                {formatPrice(6.99, currency, exchangeRate)}
+                {formatPrice(4.50, currency, exchangeRate)}
               </div>
             </div>
           </div>

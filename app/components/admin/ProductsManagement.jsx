@@ -7,6 +7,7 @@ import { useProductForm } from "../../../hooks/useProductForm";
 import ProductStats from "../admin/products/ProductStats";
 import ProductFilters from "../admin/products/ProductFilters";
 import ProductCard from "../admin/products/ProductCard";
+import ProductTable from "../admin/products/ProductTable";
 import ProductModal from "../admin/products/ProductModal";
 import ProductForm from "../admin/products/ProductForm";
 import ProductViewModal from "../admin/products/ProductViewModal";
@@ -111,6 +112,7 @@ const ProductsManagement = ({
         showLowStock={showLowStock}
         setShowLowStock={setShowLowStock}
         categories={categories}
+        products={products}
         onAddProduct={handleAddClick}
       />
 

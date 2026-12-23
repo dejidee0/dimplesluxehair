@@ -29,8 +29,8 @@ const questions = [
       },
       {
         value: "protective",
-        label: "Protective Styling Hair",
-        note: "Kinky bulk, twists, French curls, and pre-stretched braiding extensions.",
+        label: "Crochet / Protective Style",
+        note: "Pre-looped crochet hair for quick, low-tension protective installs.",
       },
       {
         value: "not-sure",
@@ -56,14 +56,9 @@ const questions = [
         note: "Deep curls and natural volume with rich bounce and definition.",
       },
       {
-        value: "Kinky",
-        label: "Afro Kinky / Coily Textures",
-        note: "Seamless 4A-4C natural texture match for bulk braiding or twists.",
-      },
-      {
         value: "Straight",
-        label: "Bone Straight / Braiding Hair",
-        note: "Ultra-sleek bone straight bundles or smooth pre-stretched extensions.",
+        label: "Bone Straight / Silky Straight",
+        note: "Ultra-sleek straight bundles that lie flat with a healthy shine.",
       },
     ],
   },
@@ -94,15 +89,14 @@ const questions = [
 
 const textureTerms = {
   "Body Wave": ["body wave", "wavy", "wave"],
-  Curly: ["curly", "curl", "bounce", "french"],
-  Kinky: ["kinky", "coily", "afro", "twist", "bulk"],
-  Straight: ["straight", "prestretch", "pre-stretch", "braid"],
+  Curly: ["curly", "curl", "bounce"],
+  Straight: ["straight"],
 };
 
 const goalTerms = {
   bundles: ["bundle", "body wave", "human hair"],
   curls: ["curl", "curly", "bounce", "wave"],
-  protective: ["kinky", "twist", "synthetic", "french", "prestretch", "braid", "bulk"],
+  protective: ["crochet", "crotchet"],
   "not-sure": [],
 };
 

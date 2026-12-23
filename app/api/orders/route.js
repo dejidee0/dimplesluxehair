@@ -80,7 +80,7 @@ export async function POST(request) {
     });
 
     const subtotal = verifiedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const shippingCost = form.shippingMethod === "express" ? 9.99 : 6.99;
+    const shippingCost = form.shippingMethod === "express" ? 9.99 : 4.50;
     const total = subtotal + shippingCost;
     const sameAsBilling = form.sameAsBilling !== false;
     const database = createServerSupabaseClient();

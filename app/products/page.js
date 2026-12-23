@@ -3,18 +3,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ProductCard from "../components/ProductCard";
 import { supabase } from "../../lib/supabase";
 
-const textureOptions = ["All textures", "Straight", "Body Wave", "Kinky Curly", "Loose Wave", "Deep Wave"];
+const textureOptions = ["All textures", "Body Wave", "Wavy", "Curly", "Straight"];
 
 export default function ProductsPage() {
   const params = useSearchParams();
   const router = useRouter();
   const [categories, setCategories] = useState([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [categorySlug, setCategorySlug] = useState(params.get("category") || "");
@@ -32,7 +33,10 @@ export default function ProductsPage() {
       .select("id, name, slug, parent_id, sort_order")
       .eq("is_active", true)
       .order("sort_order")
-      .then(({ data }) => setCategories(data || []));
+      .then(({ data }) => {
+        setCategories(data || []);
+        setCategoriesLoaded(true);
+      });
   }, []);
 
   // Top level categories
@@ -41,13 +45,11 @@ export default function ProductsPage() {
     [categories]
   );
 
-  // Active category object
-  const activeCategory = useMemo(() => {
-    if (!categorySlug) return null;
-    // Normalize prestretched spelling variations
-    const target = categorySlug === "prestretched-extensions" ? "prestreched-extensions" : categorySlug;
-    return categories.find((c) => c.slug === target);
-  }, [categories, categorySlug]);
+  // Active category object (only categories that are switched on in the admin)
+  const activeCategory = useMemo(
+    () => (categorySlug ? categories.find((c) => c.slug === categorySlug) || null : null),
+    [categories, categorySlug]
+  );
 
   // Determine active parent category if a subcategory is selected
   const activeParentCategory = useMemo(() => {
@@ -56,16 +58,11 @@ export default function ProductsPage() {
     return categories.find((c) => c.id === activeCategory.parent_id) || null;
   }, [categories, activeCategory]);
 
-  // Subcategories for the current parent
-  const subcategoriesForParent = useMemo(() => {
-    if (!activeParentCategory) return [];
-    return categories.filter((c) => c.parent_id === activeParentCategory.id);
-  }, [categories, activeParentCategory]);
-
   useEffect(() => {
     let active = true;
     async function loadProducts() {
       setLoading(true);
+      if (categorySlug && !categoriesLoaded) return; // wait until we know which categories exist
 
       // Fetch all active products with full details
       const { data, error } = await supabase
@@ -84,96 +81,15 @@ export default function ProductsPage() {
 
       let filtered = [...data];
 
-      // Smart Category Filtering
+      // Strict category filtering: a product shows only under the category
+      // (or sub-category) it is saved in, so e.g. curly crochet never leaks into Curly Bundles.
       if (categorySlug) {
-        const normSlug = categorySlug === "prestretched-extensions" ? "prestreched-extensions" : categorySlug;
-
-        if (normSlug === "body-waves") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "body-waves" ||
-              p.name?.toLowerCase().includes("body wave") ||
-              (p.textures || []).some((t) => t?.toLowerCase().includes("body wave"))
-          );
-        } else if (normSlug === "curly-bundles") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "curly-bundles" ||
-              p.name?.toLowerCase().includes("curly") ||
-              (p.textures || []).some((t) => t?.toLowerCase().includes("curly"))
-          );
-        } else if (normSlug === "kinky-hair") {
-          // Parent Kinky: include kinky hair and all child subcategories
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "kinky-hair" ||
-              p.category?.slug === "afro-kinky-bulk" ||
-              p.category?.slug === "afro-kinky-twist" ||
-              p.name?.toLowerCase().includes("kinky") ||
-              (p.textures || []).some((t) => t?.toLowerCase().includes("kinky"))
-          );
-        } else if (normSlug === "afro-kinky-bulk") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "afro-kinky-bulk" ||
-              p.name?.toLowerCase().includes("bulk") ||
-              (p.name?.toLowerCase().includes("kinky") && !p.name?.toLowerCase().includes("twist"))
-          );
-        } else if (normSlug === "afro-kinky-twist") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "afro-kinky-twist" ||
-              p.name?.toLowerCase().includes("twist")
-          );
-        } else if (normSlug === "synthetics") {
-          // Parent Synthetics: include all synthetic products and subcategories
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "synthetics" ||
-              p.category?.slug === "french-curls" ||
-              p.category?.slug === "prestreched-extensions" ||
-              p.name?.toLowerCase().includes("synthetic") ||
-              p.name?.toLowerCase().includes("prestrech") ||
-              p.name?.toLowerCase().includes("french")
-          );
-        } else if (normSlug === "prestreched-extensions") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "prestreched-extensions" ||
-              (activeCategory?.id && p.subcategory_id === activeCategory.id) ||
-              p.name?.toLowerCase().includes("prestrech") ||
-              p.slug?.toLowerCase().includes("prestrech") ||
-              p.name?.toLowerCase().includes("extension")
-          );
-        } else if (normSlug === "french-curls") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "french-curls" ||
-              (activeCategory?.id && p.subcategory_id === activeCategory.id) ||
-              p.name?.toLowerCase().includes("french")
-          );
-        } else if (normSlug === "afro-kinky-bulk") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "afro-kinky-bulk" ||
-              (activeCategory?.id && p.subcategory_id === activeCategory.id) ||
-              p.name?.toLowerCase().includes("bulk")
-          );
-        } else if (normSlug === "afro-kinky-twist") {
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === "afro-kinky-twist" ||
-              (activeCategory?.id && p.subcategory_id === activeCategory.id) ||
-              p.name?.toLowerCase().includes("twist")
-          );
-        } else {
-          // Fallback exact slug or subcategory match
-          filtered = filtered.filter(
-            (p) =>
-              p.category?.slug === normSlug ||
-              (activeCategory?.id && p.subcategory_id === activeCategory.id)
-          );
+        if (activeCategory) {
+          const childIds = categories.filter((c) => c.parent_id === activeCategory.id).map((c) => c.id);
+          const ids = new Set([activeCategory.id, ...childIds]);
+          filtered = filtered.filter((p) => ids.has(p.category_id) || ids.has(p.subcategory_id));
         }
+        // An old link to a retired category falls back to showing all hair.
       }
 
       // Texture filter
@@ -203,7 +119,7 @@ export default function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [categorySlug, texture, sort]);
+  }, [categorySlug, texture, sort, categoriesLoaded, activeCategory, categories]);
 
   const selectCategory = (slug) => {
     setCategorySlug(slug);
@@ -228,8 +144,6 @@ export default function ProductsPage() {
     router.push("/products");
   };
 
-  const isFrenchCurlsSelected = categorySlug === "french-curls";
-  const isKinkySubSelected = categorySlug === "afro-kinky-bulk" || categorySlug === "afro-kinky-twist";
 
   return (
     <div className="min-h-screen bg-white text-black">
@@ -245,7 +159,7 @@ export default function ProductsPage() {
               {activeCategory ? activeCategory.name : "Shop all hair."}
             </h1>
             <p className="mt-4 max-w-xl text-sm font-medium leading-6 text-white/65 sm:text-base">
-              Explore our live human hair bundles, textured kinky curls, and synthetic braiding extensions. Sourced ethically for luxury movement and seamless installs.
+              Explore our live 100% human hair bundles and crochet hair. Sourced ethically for luxury movement and seamless installs.
             </p>
           </div>
         </section>
@@ -258,7 +172,7 @@ export default function ProductsPage() {
               <button
                 onClick={() => selectCategory("")}
                 className={`min-h-10 px-3 py-2 text-[0.58rem] font-black uppercase tracking-[0.1em] transition sm:px-4 sm:text-[0.62rem] sm:tracking-[0.14em] ${
-                  !categorySlug
+                  !activeCategory
                     ? "bg-[#ff1783] text-black shadow-sm"
                     : "border border-black/15 bg-white text-black hover:border-black"
                 }`}
@@ -279,38 +193,6 @@ export default function ProductsPage() {
                 </button>
               ))}
             </div>
-
-            {/* Subcategory Secondary Tabs (Shown when Synthetics or Kinky Hair is active) */}
-            {subcategoriesForParent.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-black/10 pt-3 sm:gap-2">
-                <span className="mr-1 w-full text-[0.56rem] font-black uppercase tracking-[0.16em] text-black/50 sm:w-auto">
-                  Sub-categories:
-                </span>
-                <button
-                  onClick={() => selectCategory(activeParentCategory.slug)}
-                  className={`min-h-9 px-3 py-1.5 text-[0.56rem] font-black uppercase tracking-[0.09em] transition sm:text-[0.58rem] sm:tracking-[0.12em] ${
-                    categorySlug === activeParentCategory.slug
-                      ? "bg-black text-white"
-                      : "border border-black/15 bg-white text-black hover:border-black"
-                  }`}
-                >
-                  All {activeParentCategory.name}
-                </button>
-                {subcategoriesForParent.map((sub) => (
-                  <button
-                    key={sub.id}
-                    onClick={() => selectCategory(sub.slug)}
-                    className={`min-h-9 px-3 py-1.5 text-[0.56rem] font-black uppercase tracking-[0.09em] transition sm:text-[0.58rem] sm:tracking-[0.12em] ${
-                      categorySlug === sub.slug
-                        ? "bg-black text-[#ff1783]"
-                        : "border border-black/15 bg-white text-black hover:border-black"
-                    }`}
-                  >
-                    {sub.name}
-                  </button>
-                ))}
-              </div>
-            )}
 
             {/* Refine by Texture & Sort */}
             <div className="flex flex-col gap-3 border-t border-black/10 pt-3 sm:flex-row sm:items-center sm:justify-between sm:border-0 sm:pt-2">
@@ -370,51 +252,6 @@ export default function ProductsPage() {
               </button>
             )}
           </div>
-
-          {/* Special message if user selected French curls or specific subcategory with incoming batch */}
-          {isFrenchCurlsSelected && products.length === 0 && (
-            <div className="mb-10 border-2 border-black bg-[#fff5fa] p-6 sm:p-8">
-              <div className="flex items-start gap-4">
-                <Sparkles size={28} className="shrink-0 text-[#ff1783]" />
-                <div>
-                  <h3 className="text-xl font-black uppercase tracking-tight">French Curls Drops Arriving</h3>
-                  <p className="mt-2 text-sm leading-6 text-black/70">
-                    Our high-grade synthetic French Curls with defined bouncy curled ends are currently being restocked for our next VIP drop! You can request a priority custom order right now, or browse related synthetic styles below.
-                  </p>
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    <Link href="/concierge" className="luxe-button-pink">
-                      Request custom French Curls <ArrowUpRight size={15} />
-                    </Link>
-                    <button onClick={() => selectCategory("synthetics")} className="luxe-button-quiet">
-                      Browse all synthetics
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {isKinkySubSelected && products.length === 0 && (
-            <div className="mb-10 border-2 border-black bg-[#fff5fa] p-6 sm:p-8">
-              <div className="flex items-start gap-4">
-                <Sparkles size={28} className="shrink-0 text-[#ff1783]" />
-                <div>
-                  <h3 className="text-xl font-black uppercase tracking-tight">Afro Kinky Custom Orders Open</h3>
-                  <p className="mt-2 text-sm leading-6 text-black/70">
-                    We source 100% human hair Afro Kinky Bulk and Twisted bundles tailored to your required fullness and length. Speak with our concierge for immediate custom dispatch.
-                  </p>
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    <Link href="/concierge" className="luxe-button-pink">
-                      Order custom Kinky Hair <ArrowUpRight size={15} />
-                    </Link>
-                    <button onClick={() => selectCategory("kinky-hair")} className="luxe-button-quiet">
-                      Browse Kinky collection
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {loading ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">

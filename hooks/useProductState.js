@@ -19,7 +19,9 @@ export const useProductsState = (initialProducts = []) => {
         product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory =
-        selectedCategory === "all" || product.category_id === selectedCategory;
+        selectedCategory === "all" ||
+        product.category_id === selectedCategory ||
+        product.subcategory_id === selectedCategory;
       const matchesStock = !showLowStock || (product.stock || 0) < 10;
       return matchesSearch && matchesCategory && matchesStock;
     })

@@ -37,7 +37,7 @@ const slides = [
     kicker: "Straight lengths / Clean finish",
     title: <>Sleek never<br />means subtle<span className="text-[#ff1783]">.</span></>,
     copy: "Smooth, high-shine lengths made for sharp parts, fluid movement and a finish that stays polished from every direction.",
-    primary: { label: "Shop straight hair", href: "/products?texture=Straight" },
+    primary: { label: "Shop straight hair", href: "/products?category=straight-bundles" },
     secondary: { label: "Explore all products", href: "/products" },
     light: true,
     align: "right",

@@ -14,13 +14,16 @@ const ProductFilters = ({
   showLowStock,
   setShowLowStock,
   categories,
+  products = [],
   onAddProduct,
 }) => {
+  const countFor = (id) =>
+    products.filter((p) => p.category_id === id || p.subcategory_id === id).length;
   const categoryOptions = [
-    { id: "all", name: "All Categories" },
+    { id: "all", name: `All Categories (${products.length})` },
     ...categories
       .filter((cat) => cat.is_active !== false)
-      .map((cat) => ({ id: cat.id, name: cat.name })),
+      .map((cat) => ({ id: cat.id, name: `${cat.name} (${countFor(cat.id)})` })),
   ];
 
   return (

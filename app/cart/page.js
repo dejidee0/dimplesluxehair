@@ -191,20 +191,20 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between text-white/70">
                   <span>Standard Delivery</span>
-                  <span className="text-white">{formatPrice(6.99, currency, exchangeRate)}</span>
+                  <span className="text-white">{formatPrice(4.50, currency, exchangeRate)}</span>
                 </div>
               </div>
               <div className="mt-6 flex items-baseline justify-between">
                 <span className="text-sm font-black uppercase tracking-wider">Total</span>
                 <span className="text-3xl font-black text-[#ff1783]">
-                  {formatPrice(subtotal + 6.99, currency, exchangeRate)}
+                  {formatPrice(subtotal + 4.50, currency, exchangeRate)}
                 </span>
               </div>
               <Link href="/checkout" className="luxe-button-pink mt-7 flex w-full justify-center">
                 Proceed to checkout <ArrowRight size={16} />
               </Link>
               <p className="mt-5 text-[0.65rem] leading-5 text-white/50">
-                Guaranteed secure checkout via Stripe (Cards, Apple Pay, Google Pay &amp; PayPal). Standard UK delivery is £6.99.
+                Guaranteed secure checkout via Stripe (Cards, Apple Pay, Google Pay &amp; PayPal). Standard UK delivery is £4.50.
               </p>
             </aside>
           </div>

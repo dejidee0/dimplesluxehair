@@ -20,6 +20,7 @@ import Footer from "./components/Footer";
 import Hero from "./components/Hero";
 import ProductCard from "./components/ProductCard";
 import ClientMediaStory from "./components/ClientMediaStory";
+import SleekChat from "./components/SleekChat";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
@@ -42,40 +43,24 @@ const collections = [
   },
   {
     number: "03",
-    title: "Afro kinky bulk",
-    badge: "Natural 4C Texture",
-    note: "Loose 4C-inspired bulk texture for custom braiding and seamless blending.",
-    href: "/products?category=afro-kinky-bulk",
-    image: "/images/category-afro-kinky-bulk-branded.png",
+    title: "Straight bundles",
+    badge: "Silky Bone Straight",
+    note: "Sleek, glossy strands that lie flat and swing with every move.",
+    href: "/products?category=straight-bundles",
+    image: "/images/category-straight-bundles-branded.png",
   },
   {
     number: "04",
-    title: "Afro kinky twist",
-    badge: "Textured Twist Bundles",
-    note: "Rich defined twists with lasting structure and wearable length.",
-    href: "/products?category=afro-kinky-twist",
-    image: "/images/category-afro-kinky-twist-branded.png",
-  },
-  {
-    number: "05",
-    title: "French curls",
-    badge: "Bouncy Curled Ends",
-    note: "Sleek braided length finished with soft, statement curled ends.",
-    href: "/products?category=french-curls",
-    image: "/images/category-french-curls-branded.png",
-  },
-  {
-    number: "06",
-    title: "Pre-stretched extensions",
-    badge: "Tapered Braiding Fiber",
-    note: "Smooth, tangle-free tapered braiding hair for lightweight installs.",
-    href: "/products?category=prestreched-extensions",
-    image: "/images/category-prestretched-extensions-branded.png",
+    title: "Crochet hair",
+    badge: "Pre-Looped Crochet",
+    note: "Quick, low-tension crochet installs with soft, natural-looking curls.",
+    href: "/products?category=crochet-hair",
+    image: "/images/category-crochet-hair-branded.png",
   },
 ];
 
 const ticker = [
-  "£6.99 UK STANDARD DELIVERY",
+  "£4.50 UK STANDARD DELIVERY",
   "30-DAY RETURNS",
   "100% HUMAN HAIR",
   "WORLDWIDE SHIPPING",
@@ -248,7 +233,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {collections.map((collection) => (
               <Link
                 href={collection.href}
@@ -271,7 +256,7 @@ export default function HomePage() {
                     src={collection.image}
                     alt={`Dimplesluxe ${collection.title} human hair bundle`}
                     fill
-                    sizes="(min-width: 1024px) 29vw, (min-width: 640px) 46vw, 92vw"
+                    sizes="(min-width: 1280px) 23vw, (min-width: 640px) 46vw, 92vw"
                     className="dl-category-image object-contain object-center"
                   />
                 </div>
@@ -600,6 +585,7 @@ export default function HomePage() {
         </section>
       </main>
       <Footer />
+      <SleekChat />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { FAQS } from "../../lib/siteInfo";
 import { Mail, Phone, MapPin, Clock, Send, HelpCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
@@ -46,38 +47,7 @@ export default function ContactPage() {
     }
   };
 
-  const faqs = [
-    {
-      question: "How long does shipping take?",
-      answer:
-        "Standard shipping takes 3-5 business days within the UK. Express shipping is available for 1-2 business days. International shipping varies by location.",
-    },
-    {
-      question: "What is your return policy?",
-      answer:
-        "We offer a 30-day money-back guarantee. Items must be in original condition and packaging. Please contact us to initiate a return.",
-    },
-    {
-      question: "How do I care for my hair extensions?",
-      answer:
-        "Wash with sulfate-free shampoo, use deep conditioner weekly, avoid excessive heat, and store properly when not in use. Full care instructions are included with your order.",
-    },
-    {
-      question: "Do you offer international shipping?",
-      answer:
-        "Yes! We ship worldwide. Shipping costs and delivery times vary by location. All international orders are fully tracked.",
-    },
-    {
-      question: "Can I dye or bleach the hair?",
-      answer:
-        "Yes, our 100% virgin human hair can be dyed, bleached, and styled just like your natural hair. We recommend professional coloring for best results.",
-    },
-    {
-      question: "What payment methods do you accept?",
-      answer:
-        "We accept all major credit cards, Apple Pay, and Paystack for Nigerian customers. All payments are secure and encrypted.",
-    },
-  ];
+  const faqs = FAQS;
 
   return (
     <div className="min-h-screen">

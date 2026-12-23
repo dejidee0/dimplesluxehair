@@ -80,7 +80,7 @@ export async function POST(request) {
       };
     });
     const subtotal = verifiedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const shipping = orderData.shippingMethod === "express" ? 9.99 : 6.99;
+    const shipping = orderData.shippingMethod === "express" ? 9.99 : 4.50;
     const currency = "gbp";
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const baseUrl = checkoutBaseUrl(request);

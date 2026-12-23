@@ -1,7 +1,7 @@
 // components/products/ProductTable.jsx
 import React from "react";
 import { Package, Star, Eye, Edit, Trash2 } from "lucide-react";
-import { formatPrice, getStockStatus } from "../../utils/productUtils";
+import { formatPrice, getStockStatus } from "../../../../lib/productUtils";
 
 const ProductTable = ({ products, categories, onView, onEdit, onDelete }) => {
   return (

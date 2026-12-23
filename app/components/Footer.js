@@ -1,17 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Instagram } from "lucide-react";
+import { BUSINESS, DELIVERY, RETURNS_DAYS } from "../../lib/siteInfo";
 
 const shopLinks = [
   ["Shop all hair", "/products"],
   ["Body waves", "/products?category=body-waves"],
   ["Curly bundles", "/products?category=curly-bundles"],
-  ["Kinky hair", "/products?category=kinky-hair"],
-  ["Afro kinky bulk", "/products?category=afro-kinky-bulk"],
-  ["Afro kinky twist", "/products?category=afro-kinky-twist"],
-  ["Synthetics", "/products?category=synthetics"],
-  ["French curls", "/products?category=french-curls"],
-  ["Pre-stretched extensions", "/products?category=prestreched-extensions"],
+  ["Straight bundles", "/products?category=straight-bundles"],
+  ["Crochet hair", "/products?category=crochet-hair"],
   ["Hair match quiz", "/find-your-luxe"],
 ];
 
@@ -47,7 +44,7 @@ export default function Footer() {
           <ul className="mt-5 space-y-3 text-sm font-semibold text-white/65">
             <li><Link href="/concierge" className="transition hover:text-white">Hair concierge</Link></li>
             <li><Link href="/account" className="transition hover:text-white">My account</Link></li>
-            <li><a href="https://www.instagram.com/" className="inline-flex items-center gap-2 transition hover:text-white">Instagram <Instagram size={14} /></a></li>
+            <li><a href={BUSINESS.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 transition hover:text-white"><Instagram size={14} /> @{BUSINESS.instagramHandle}</a></li>
           </ul>
         </div>
         <div>
@@ -56,8 +53,9 @@ export default function Footer() {
             <li><Link href="/about" className="transition hover:text-white">About us</Link></li>
             <li><Link href="/contact" className="transition hover:text-white">Contact us</Link></li>
             <li><Link href="/faq" className="transition hover:text-white">FAQ</Link></li>
-            <li><span>Free UK delivery £150+</span></li>
-            <li><span>30-day returns</span></li>
+            <li><Link href="/terms" className="transition hover:text-white">Terms &amp; conditions</Link></li>
+            <li><span>UK standard delivery {DELIVERY.standardLabel}</span></li>
+            <li><span>{RETURNS_DAYS}-day returns</span></li>
           </ul>
         </div>
       </div>
