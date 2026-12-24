@@ -54,6 +54,7 @@ export default function Footer() {
             <li><Link href="/contact" className="transition hover:text-white">Contact us</Link></li>
             <li><Link href="/faq" className="transition hover:text-white">FAQ</Link></li>
             <li><Link href="/terms" className="transition hover:text-white">Terms &amp; conditions</Link></li>
+            <li><Link href="/pre-order-policy" className="transition hover:text-white">Pre-order policy</Link></li>
             <li><span>UK standard delivery {DELIVERY.standardLabel}</span></li>
             <li><span>{RETURNS_DAYS}-day returns</span></li>
           </ul>

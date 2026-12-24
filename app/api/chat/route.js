@@ -2,7 +2,7 @@
 // "Sleek by Dimples" chatbot: streams replies from OpenAI, grounded in the live
 // Supabase catalogue and the business facts in lib/siteInfo.js.
 
-import { BUSINESS, CATEGORIES, DELIVERY, FAQS, RETURNS_DAYS } from "../../../lib/siteInfo";
+import { BUSINESS, CATEGORIES, DELIVERY, FAQS, PREORDER, RETURNS_DAYS } from "../../../lib/siteInfo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -108,7 +108,8 @@ RULES
 STORE FACTS
 - Standard UK delivery: ${DELIVERY.standardLabel}, ${DELIVERY.standardTime}. Express UK delivery: ${DELIVERY.expressLabel}, ${DELIVERY.expressTime}. Worldwide tracked shipping available.
 - Returns: ${RETURNS_DAYS} days for unused hair in original packaging (see FAQ).
-- Useful pages: [All hair](/products), [Hair Match quiz](/find-your-luxe), [Hair Concierge / custom orders](/concierge), [FAQ](/faq), [Terms](/terms), [Contact](/contact).
+- PRE-ORDER POLICY: the current pre-order campaign closes ${PREORDER.closes}. Full payment is required at checkout. Production and delivery take an estimated ${PREORDER.workingDays} working days after the campaign closes (weekends and public holidays excluded); estimated delivery date ${PREORDER.estimatedDelivery}. Every order is quality-checked; updates and tracking are sent by email. If there is a significant delay, customers are told the revised date and their cancellation and refund options. Pre-orders are subject to our returns and refund terms and UK consumer law, and pre-ordering does not affect statutory rights. Encourage shoppers to order before the closing date. Full policy: [Pre-Order Policy](${PREORDER.href}).
+- Useful pages: [All hair](/products), [Hair Match quiz](/find-your-luxe), [Hair Concierge / custom orders](/concierge), [FAQ](/faq), [Terms](/terms), [Pre-Order Policy](/pre-order-policy), [Contact](/contact).
 - Instagram: @${BUSINESS.instagramHandle} (${BUSINESS.instagramUrl}).
 
 CATEGORIES WE SELL

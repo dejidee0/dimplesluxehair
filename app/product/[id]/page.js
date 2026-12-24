@@ -245,6 +245,9 @@ export default function ProductDetailPage() {
               <div className="mt-4 border border-[#ff1783]/40 bg-[#ff1783]/10 px-4 py-3 text-xs font-bold text-black">
                 <span className="uppercase tracking-[0.12em] text-[#e90069]">Pre-Order Notice: </span>
                 {preorderNote}
+                <Link href="/pre-order-policy" className="ml-1.5 whitespace-nowrap text-[#c30059] underline underline-offset-2 hover:text-black">
+                  Read our pre-order policy
+                </Link>
               </div>
             )}
 

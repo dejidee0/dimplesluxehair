@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { BUSINESS, DELIVERY, RETURNS_DAYS } from "../../lib/siteInfo";
+import { BUSINESS, DELIVERY, PREORDER, RETURNS_DAYS } from "../../lib/siteInfo";
 
 export const metadata = {
   title: "Terms & Conditions | Dimplesluxe",
@@ -81,7 +81,8 @@ const sections = [
     title: "Custom orders and pre-orders",
     body: [
       "Custom orders made to your chosen texture, length, colour or bundle count are made to your specification. Once we have started sourcing or preparing a custom order it cannot be cancelled or returned unless it is faulty.",
-      "Pre-order items will be dispatched when stock arrives. We will tell you the expected dispatch date when you order and keep you updated if it changes. You can cancel a pre-order for a full refund at any time before it is dispatched.",
+      `Pre-orders are covered by our Pre-Order Policy (dimplesluxe.com${PREORDER.href}). Our current pre-order campaign closes on ${PREORDER.closes}, full payment is taken at checkout, and the estimated delivery date is ${PREORDER.estimatedDelivery}. If there is a significant delay we will tell you the revised date and your cancellation and refund options.`,
+      "Pre-order purchases are subject to these returns and refund terms and UK consumer law. Pre-order status does not affect your statutory consumer rights, including cancellation and refund rights.",
     ],
   },
   {
@@ -183,7 +184,7 @@ export default function TermsPage() {
             <div className="mt-6 bg-[#fff2f8] p-7">
               <p className="text-lg font-black uppercase tracking-[-0.03em]">Questions about these terms?</p>
               <p className="mt-2 text-sm leading-6 text-black/65">
-                Email <a href={`mailto:${BUSINESS.email}`} className="font-bold text-[#c30059] underline underline-offset-4">{BUSINESS.email}</a> or read our <Link href="/faq" className="font-bold text-[#c30059] underline underline-offset-4">FAQ</Link>.
+                Email <a href={`mailto:${BUSINESS.email}`} className="font-bold text-[#c30059] underline underline-offset-4">{BUSINESS.email}</a> or read our <Link href="/faq" className="font-bold text-[#c30059] underline underline-offset-4">FAQ</Link> and <Link href="/pre-order-policy" className="font-bold text-[#c30059] underline underline-offset-4">Pre-Order Policy</Link>.
               </p>
             </div>
           </div>
